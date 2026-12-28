@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Untuk Nurin — Tahun Baru 2027</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100dvh;
+      background: radial-gradient(circle at top, #1b1638 0%, #0d0a1f 55%, #070512 100%);
+      color: #f8f6ff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #fireworksCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .stage {
+      position: relative;
+      z-index: 2;
+      min-height: 100dvh;
+      width: 100%;
+      display: flex;
+      align-items: safe center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    /* Amplop tertutup */
+    .envelope-wrapper {
+      width: 100%;
+      max-width: 340px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .envelope-wrapper.hidden {
+      opacity: 0;
+      transform: scale(0.94) translateY(-10px);
+      pointer-events: none;
+      position: absolute;
+    }
+
+    .envelope {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      background: linear-gradient(160deg, #f5ebd6 0%, #e7d5b5 100%);
+      border-radius: 14px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 58%;
+      background: linear-gradient(180deg, #eddcc0 0%, #dcc49e 100%);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      border-bottom: 1px solid rgba(130, 92, 52, 0.22);
+      z-index: 2;
+    }
+
+    .envelope-pocket {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255, 250, 240, 0.45) 0%, rgba(190, 155, 105, 0.25) 100%);
+      clip-path: polygon(0 100%, 50% 42%, 100% 100%);
+      z-index: 1;
+    }
+
+    .seal {
+      position: relative;
+      z-index: 3;
+      margin-top: 18px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: #9e2a3b;
+      color: #fff6f7;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      box-shadow: 0 6px 16px rgba(158, 42, 59, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .tap-hint {
+      font-size: 0.85rem;
+      color: #d8d1f5;
+      text-align: center;
+      opacity: 0.9;
+    }
+
+    /* Kartu terbuka */
+    .card {
+      display: none;
+      width: 100%;
+      max-width: 440px;
+      background: rgba(20, 16, 44, 0.86);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      padding: 20px 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      animation: fadeUp 0.5s ease forwards;
+    }
+
+    .card.visible {
+      display: block;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .card-header {
+      text-align: center;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .card-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #c6b8ff;
+      margin-bottom: 6px;
+    }
+
+    .countdown-box {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .time-unit {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 7px 9px;
+      min-width: 62px;
+    }
+
+    .time-value {
+      display: block;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #ffe28a;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .time-label {
+      display: block;
+      font-size: 0.68rem;
+      color: #cfc8eb;
+      margin-top: 1px;
+    }
+
+    .new-year-banner {
+      display: none;
+      font-size: 1.45rem;
+      line-height: 1.25;
+      font-weight: 800;
+      color: #ffe28a;
+      text-shadow: 0 0 18px rgba(255, 226, 138, 0.45);
+      margin-top: 6px;
+    }
+
+    .message-body {
+      font-size: 0.92rem;
+      line-height: 1.65;
+      color: #f3f0ff;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .message-body p {
+      word-wrap: break-word;
+    }
+
+    @media (max-width: 360px) {
+      .card {
+        padding: 16px 14px;
+        border-radius: 16px;
+      }
+
+      .message-body {
+        font-size: 0.86rem;
+        line-height: 1.58;
+      }
+
+      .time-unit {
+        min-width: 54px;
+        padding: 6px 6px;
+      }
+
+      .new-year-banner {
+        font-size: 1.25rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fireworksCanvas"></canvas>
+
+  <main class="stage">
+    <div id="envelopeWrapper" class="envelope-wrapper" role="button" tabindex="0" aria-label="Buka amplop untuk Nurin">
+      <div class="envelope">
+        <div class="envelope-pocket"></div>
+        <div class="envelope-flap"></div>
+        <div class="seal">Untuk Nurin</div>
+      </div>
+      <p class="tap-hint">Sentuh amplop untuk membuka</p>
+    </div>
+
+    <article id="greetingCard" class="card" aria-live="polite">
+      <header class="card-header">
+        <div class="card-label">Menuju 1 Januari 2027</div>
+        <div id="countdownBox" class="countdown-box">
+          <div class="time-unit"><span id="days" class="time-value">00</span><span class="time-label">Hari</span></div>
+          <div class="time-unit"><span id="hours" class="time-value">00</span><span class="time-label">Jam</span></div>
+          <div class="time-unit"><span id="minutes" class="time-value">00</span><span class="time-label">Menit</span></div>
+          <div class="time-unit"><span id="seconds" class="time-value">00</span><span class="time-label">Detik</span></div>
+        </div>
+        <h1 id="newYearBanner" class="new-year-banner">Selamat Tahun Baru, Nurin!</h1>
+      </header>
+
+      <div class="message-body">
+        <p>Sebelum masuk ke tahun yang baru, gua mau bilang sesuatu yang mungkin dari dulu belum pernah gua bilang dengan bener.</p>
+        <p>Pertama, gua mau minta maaf kalau dulu ada sikap atau perkataan gua yang pernah bikin lu nggak nyaman dan buat ngelurusin mungkin beberapa kesalahpahaman yang ada terutama karena satu hal yang mungkin seharusnya nggak perlu jadi beban buat lu, itu karna gua pernah punya perasaan lebih dari sekedar teman, maaf ya kalo perasaan itu pernah mengubah cara gua memperlakukan lu atau justru bikin semuanya jadi beda. Kadang gua kepikiran, mungkin kalau dari awal gua nggak punya perasaan lebih, kita masih bisa sedekat dulu tapi ya, namanya juga perasaan jir nggak selalu bisa diatur semau kita.</p>
+        <p>Jujur, gua kangen masa-masa waktu kita masih sering main bareng, vc discord sampe pagi, chat nggak kenal waktu, sampai hal-hal kecil yang mungkin sekarang udah jarang banget kita lakuin mungkin sekarang semuanya udah beda, kita punya kesibukan dan kehidupan masing-masing bahkan buat sekedar tahu kabar satu sama lain aja rasanya udah nggak semudah dulu.</p>
+        <p>Gua juga nggak tahu sekarang gimana kehidupan lu, siapa aja orang yang ada di sekitar lu, atau mungkin udah ada seseorang yang bisa ngasih hal-hal yang dulu nggak bisa gua kasih butt apa pun itu, gua harap lu selalu dikelilingi hal-hal baik dan orang-orang yang bisa bikin lu bahagia.</p>
+        <p>Satu hal yang pengen gua bilang mau sebanyak apa pun orang baru yang nantinya datang dan dekat sama gua, lu bakal selalu punya tempat tersendiri. Bukan berarti gua nggak bisa melanjutkan hidup atau menerima hal-hal baru, tapi memang ada beberapa orang yang pernah hadir dan meninggalkan kesan yang nggak bisa disamakan dengan siapa pun and buat gua, lu salah satunya.</p>
+        <p>Thanks yaa udah pernah jadi bagian dari hari-hari gua. Makasih buat semua cerita, waktu, tawa, dan kenangan yang pernah kita buat bareng. Mungkin sekarang kita udah nggak sedeket dulu lagi, tapi gua nggak pernah menganggap semua itu sebagai sesuatu yang sia-sia.</p>
+        <p>One moree sorry buat segala hal yang mungkin pernah gua lakuin dan belum sempet gua sadari. Semoga di tahun berikutnya semua hal baik selalu datang ke kehidupan lu, semoga apa yang lagi lu usahain bisa tercapai, semoga lu selalu punya alasan buat bahagia, dan semoga lu tetap jadi diri lu yang gua kenal dulu.</p>
+        <p>Note:sorry gua baru bisa bilang ini sekarang karna gatau jir gimana cara bilangnya and jangan dibales udah cukup lu baca aja oke.</p>
+        <p>Happy New Year jaga diri baik-baik  di man jangan jadi liar incess.</p>
+      </div>
+    </article>
+  </main>
+
+  <script>
+    const envelopeWrapper = document.getElementById("envelopeWrapper");
+    const greetingCard = document.getElementById("greetingCard");
+    const countdownBox = document.getElementById("countdownBox");
+    const newYearBanner = document.getElementById("newYearBanner");
+    const daysEl = document.getElementById("days");
+    const hoursEl = document.getElementById("hours");
+    const minutesEl = document.getElementById("minutes");
+    const secondsEl = document.getElementById("seconds");
+
+    let isOpened = false;
+    let isNewYear = false;
+
+    function openEnvelope() {
+      if (isOpened) return;
+      isOpened = true;
+      envelopeWrapper.classList.add("hidden");
+      setTimeout(() => {
+        greetingCard.classList.add("visible");
+        spawnBurst(window.innerWidth * 0.5, window.innerHeight * 0.35, 36);
+      }, 220);
+    }
+
+    envelopeWrapper.addEventListener("click", openEnvelope);
+    envelopeWrapper.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openEnvelope();
+      }
+    });
+
+    const targetDate = new Date(2027, 0, 1, 0, 0, 0).getTime();
+
+    function updateCountdown() {
+      const now = Date.now();
+      const diff = targetDate - now;
+
+      if (diff <= 0) {
+        isNewYear = true;
+        countdownBox.style.display = "none";
+        newYearBanner.style.display = "block";
+        return;
+      }
+
+      isNewYear = false;
+      countdownBox.style.display = "flex";
+      newYearBanner.style.display = "none";
+
+      const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const m = Math.floor((diff / (1000 * 60)) % 60);
+      const s = Math.floor((diff / 1000) % 60);
+
+      daysEl.textContent = String(d).padStart(2, "0");
+      hoursEl.textContent = String(h).padStart(2, "0");
+      minutesEl.textContent = String(m).padStart(2, "0");
+      secondsEl.textContent = String(s).padStart(2, "0");
+    }
+
+    updateCountdown();
+    setInterval(updateCountdown, 500);
+
+    // Kembang api HTML5 Canvas
+    const canvas = document.getElementById("fireworksCanvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    const colors = ["#ffe28a", "#ff85a1", "#8be9fd", "#bd93f9", "#ffb86c", "#ffffff"];
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+
+    function spawnBurst(x, y, count) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+        const speed = 1.6 + Math.random() * 3.8;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          decay: 0.014 + Math.random() * 0.014,
+          radius: 1.8 + Math.random() * 2.2,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      }
+    }
+
+    let lastAutoSpawn = 0;
+    function loop(timestamp) {
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      if (isOpened) {
+        const interval = isNewYear ? 450 : 1400;
+        const burstSize = isNewYear ? 44 : 24;
+        if (timestamp - lastAutoSpawn > interval) {
+          lastAutoSpawn = timestamp;
+          const x = window.innerWidth * (0.15 + Math.random() * 0.7);
+          const y = window.innerHeight * (0.15 + Math.random() * 0.45);
+          spawnBurst(x, y, burstSize);
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.045;
+        p.vx *= 0.985;
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
